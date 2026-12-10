@@ -56,6 +56,10 @@ from PIL import Image, ImageTk
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
+# Implement the default Matplotlib key bindings.
+from matplotlib.backend_bases import key_press_handler
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from matplotlib.figure import Figure
 
 topx, topy, botx, boty = 0, 0, 0, 0 # Koordināšu vieta atlases tasnstūrim
 rect_id = None # taisnstūra identitātes mainīgais
@@ -63,20 +67,35 @@ rect_img = None
 img = None
 
 def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
-    print(rect_img.size) # Pārbaude
+    #print(rect_img.size) # Pārbaude
+    new_window = tk.Toplevel(root)
+    new_window.wm_title("RGB histogramma")# Jauns logs
+
     img = np.asarray(rect_img)
 
     colors = ('b', 'g', 'r')
 
+    fig = plt.figure()
+    axes = fig.subplots(3,1)
     for i, col in enumerate(colors):
         hist = cv2.calcHist([img], [i], None, [256], [0, 256])
-        plt.plot(hist, color=col)
-        plt.xlim([0, 256])
+        #axes = fig.subplots(1, i)
+        axes[i].plot(hist, color=col)
+        axes[i].relim([0, 256])
+        
+    fig.suptitle("RGB Color Histogram")
+    fig.supxlabel("Pixel Intensity")
+    fig.supylabel("Frequency")
+        #plt.show()
+    
+    graph_canvas = FigureCanvasTkAgg(fig, master=new_window)  # A tk.DrawingArea.
+    graph_canvas.draw()
 
-        plt.title("RGB Color Histogram")
-        plt.xlabel("Pixel Intensity")
-        plt.ylabel("Frequency")
-        plt.show()
+
+    button_quit = tk.Button(master=new_window, text="Quit", command=new_window.destroy)
+    button_quit.pack(side=tk.BOTTOM)
+
+    graph_canvas.get_tk_widget().pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
 def mouse_pos(event): # Kursora pozīciju  noteikšana
     global topy, topx
@@ -101,7 +120,7 @@ def finish_rec(event):
 
     rect_img = img.crop((left, upper, right, lower))
 
-    print("Izgrieztā attēla izmērs:", rect_img.size)
+    #print("Izgrieztā attēla izmērs:", rect_img.size)
 
 def findFiles(): # Funkcija attēla ielādei
     global canvas, rect_id, rect_img, topx, topy, botx, boty, img
