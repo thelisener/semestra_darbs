@@ -68,22 +68,32 @@ img = None
 
 def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
     #print(rect_img.size) # Pārbaude
+    if rect_img is None:
+        print("Vispirms iezīmē attēla apgabalu!")
+        return
+
     new_window = tk.Toplevel(root)
-    new_window.wm_title("RGB histogramma")# Jauns logs
+    new_window.wm_title("RGBA histogramma")
 
-    img = np.asarray(rect_img)
+    img = np.asarray(rect_img.convert("RGBA"))
 
-    colors = ('b', 'g', 'r')
+    print("Masīva izmēri:", img.shape)
+    print("Datu tips:", img.dtype)
+    print("Pirmais pikselis:", img[0, 0])
 
-    fig = plt.figure()
-    axes = fig.subplots(3,1)
+    colors = ('r', 'g', 'b', 'gray')
+    names = ('Red', 'Green', 'Blue', 'Alpha')
+
+    fig = Figure(figsize=(6, 8), layout="constrained")
+    axes = fig.subplots(4,1)
     for i, col in enumerate(colors):
         hist = cv2.calcHist([img], [i], None, [256], [0, 256])
         #axes = fig.subplots(1, i)
         axes[i].plot(hist, color=col)
         axes[i].relim([0, 256])
+        axes[i].set_title(names[i])
         
-    fig.suptitle("RGB Color Histogram")
+    fig.suptitle("RGBA Color Histogram")
     fig.supxlabel("Pixel Intensity")
     fig.supylabel("Frequency")
         #plt.show()
@@ -118,9 +128,20 @@ def finish_rec(event):
     upper = min(topy, boty)
     lower = max(topy, boty)
 
-    rect_img = img.crop((left, upper, right, lower))
+    # Koordinātu ierobežošana attēla robežās
+    left = max(0, min(left, img.width))
+    right = max(0, min(right, img.width))
+    upper = max(0, min(upper, img.height))
+    lower = max(0, min(lower, img.height))
 
-    #print("Izgrieztā attēla izmērs:", rect_img.size)
+    # Pārbauda, vai iezīmētais apgabals nav tukšs
+    if right > left and lower > upper:
+        rect_img = img.crop((left, upper, right, lower))
+        print("Izgrieztā attēla izmērs:", rect_img.size)
+    else:
+        rect_img = None
+        canvas.coords(rect_id, 0, 0, 0, 0)
+        print("Nav iezīmēts derīgs apgabals!")
 
 def findFiles(): # Funkcija attēla ielādei
     global canvas, rect_id, rect_img, topx, topy, botx, boty, img
