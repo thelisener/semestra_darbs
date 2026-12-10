@@ -42,11 +42,13 @@ https://stackoverflow.com/questions/55636313/selecting-an-area-of-an-image-with-
 https://www.geeksforgeeks.org/python/browse-upload-display-image-in-tkinter/
 https://stackoverflow.com/questions/22159160/python-calculate-histogram-of-image
 
-
 https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_tk_sgskip.html
+https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_tk_sgskip.html
+https://www.geeksforgeeks.org/python/find-most-used-colors-in-image-using-python/
 
 Dokumentācijas:
 https://docs.python.org/3/library/tkinter.html
+https://matplotlib.org/3.5.0/api/figure_api.html?highlight=subplots#matplotlib.figure.Figure.subplots
 """
 
 
@@ -66,6 +68,30 @@ rect_id = None # taisnstūra identitātes mainīgais
 rect_img = None
 img = None
 
+def most_common_used_color(img):
+    # Get width and height of Image
+    width, height = img.size
+
+    # Initialize Variable
+    r_total = 0
+    g_total = 0
+    b_total = 0
+
+    count = 0
+
+    # Iterate through each pixel
+    for x in range(0, width):
+        for y in range(0, height):
+            # r,g,b value of pixel
+            r, g, b = img.getpixel((x, y))
+
+            r_total += r
+            g_total += g
+            b_total += b
+            count += 1
+
+    return (r_total/count, g_total/count, b_total/count)
+
 def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
     #print(rect_img.size) # Pārbaude
     if rect_img is None:
@@ -73,9 +99,7 @@ def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
         return
 
     new_window = tk.Toplevel(root)
-    new_window.wm_title("RGBA histogramma")
-
-    img = np.asarray(rect_img.convert("RGBA"))
+    new_window.wm_title("RGB histogramma")# Jauns logs
 
     print("Masīva izmēri:", img.shape)
     print("Datu tips:", img.dtype)
@@ -96,16 +120,18 @@ def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
     fig.suptitle("RGBA Color Histogram")
     fig.supxlabel("Pixel Intensity")
     fig.supylabel("Frequency")
-        #plt.show()
+
+    label = tk.Label(master=new_window, text=f"Vidējā krāsa: {common_color}")
     
     graph_canvas = FigureCanvasTkAgg(fig, master=new_window)  # A tk.DrawingArea.
     graph_canvas.draw()
 
-
-    button_quit = tk.Button(master=new_window, text="Quit", command=new_window.destroy)
-    button_quit.pack(side=tk.BOTTOM)
-
+    save_button = tk.Button(master=new_window, text = "Save graph", command = fig.savefig("RGB.pdf"))
+    save_button.pack(side=tk.BOTTOM)
+    label.pack(side=tk.TOP)
     graph_canvas.get_tk_widget().pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
+    
 
 def mouse_pos(event): # Kursora pozīciju  noteikšana
     global topy, topx
@@ -169,7 +195,7 @@ def findFiles(): # Funkcija attēla ielādei
         canvas.bind('<B1-Motion>', update_rec) # Iezīmētā taisnstūra pārrakstīšana
         canvas.bind('<ButtonRelease-1>', finish_rec) # Peles pogas atlaišanai
 
-        rect_img = None        
+        rect_img = None       
 
     # if no file is selected, then we are displaying below message
     else:
@@ -184,7 +210,7 @@ root.minsize(640, 480) # Mazākie programmas izmēri
 canvas = tk.Canvas(root, width = 300, height = 300, borderwidth=0, highlightthickness=0)
 
 historgammButton = tk.Button(root,text="Pikseļu histogramma", command = pixel_histogramm)
-historgammButton.pack(padx = 10, pady=10)
+historgammButton.pack(padx = 10, pady=10) 
 
 # defining our upload buttom
 uploadButton = tk.Button(root, text="Izvēlēties attēlu", command=findFiles) # Poga ar nosaukumu
