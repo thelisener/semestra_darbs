@@ -69,6 +69,7 @@ rect_img = None
 img = None
 
 def most_common_used_color(img):
+    img = img.convert("RGB")
     # Get width and height of Image
     width, height = img.size
 
@@ -99,17 +100,10 @@ def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
         return
 
     new_window = tk.Toplevel(root)
-    new_window = tk.Toplevel(root)
-    new_window = tk.Toplevel(root)
     new_window.wm_title("RGBA histogramma")
 
     common_color = most_common_used_color(rect_img)
 
-    img = np.asarray(rect_img.convert("RGBA"))
-
-    print("Masīva izmēri:", img.shape)
-    print("Datu tips:", img.dtype)
-    print("Pirmais pikselis:", img[0, 0])
     img = np.asarray(rect_img.convert("RGBA"))
 
     print("Masīva izmēri:", img.shape)
@@ -129,7 +123,7 @@ def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
         hist = cv2.calcHist([img], [i], None, [256], [0, 256])
         #axes = fig.subplots(1, i)
         axes[i].plot(hist, color=col)
-        axes[i].relim([0, 256])
+        axes[i].set_xlim(0, 255)
         axes[i].set_title(names[i])
         
     fig.suptitle("RGBA Color Histogram")
@@ -141,7 +135,11 @@ def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
     graph_canvas = FigureCanvasTkAgg(fig, master=new_window)  # A tk.DrawingArea.
     graph_canvas.draw()
 
-    save_button = tk.Button(master=new_window, text = "Save graph", command = fig.savefig("RGB.pdf"))
+    save_button = tk.Button(
+    master=new_window,
+    text="Save graph",
+    command=lambda: fig.savefig("RGBA.pdf")
+    )
     save_button.pack(side=tk.BOTTOM)
     label.pack(side=tk.TOP)
     graph_canvas.get_tk_widget().pack(side=tk.TOP, fill=tk.BOTH, expand=True)
