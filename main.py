@@ -100,10 +100,16 @@ def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
 
     new_window = tk.Toplevel(root)
     new_window = tk.Toplevel(root)
+    new_window = tk.Toplevel(root)
     new_window.wm_title("RGBA histogramma")
 
     common_color = most_common_used_color(rect_img)
 
+    img = np.asarray(rect_img.convert("RGBA"))
+
+    print("Masīva izmēri:", img.shape)
+    print("Datu tips:", img.dtype)
+    print("Pirmais pikselis:", img[0, 0])
     img = np.asarray(rect_img.convert("RGBA"))
 
     print("Masīva izmēri:", img.shape)
