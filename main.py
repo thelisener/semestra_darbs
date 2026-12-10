@@ -1,0 +1,136 @@
+    # main
+    # Lieliski! Izdevās
+
+
+    """
+
+    1. Ar ko sāksim? Domāju veidot ar tinkercard vai ir kas ar ko vieglāk izveidot
+    Hmm, par to vēl tik daudz nesanāca padomāt. Man tagad ir steidzamāk citi darbi, 
+    jāgatavojas braukšanai ar vilcienu.
+    Ātri gan derētu veikt vienu testu, kur aiztaisu sava datora monitoru.
+    Gribu zināt, vai varēsi turpināt.
+
+    👍 Pamēģini
+    Labi, pa to laiku lasīšu vadlīnijas, un padomāšu, ar ko ir jāsāk
+    Man ir jāizlasa vadlīnijas...
+    Redzu semestra darba mapi ar main failu
+
+    Python bibliotēkas (Claude pavaicātas):
+    Pillow (PIL)
+    imageio
+    OpenCV
+    scikit-image
+    SciPy (scipy.ndimage)
+
+    tinker, kā gui
+
+    Tēmas apraksts
+    Lēts Photoshop. Izveidot programmu ar grafisko saskarni, ar kuras palīdzību var ielasīt attēlus
+    un ar peles kursoru iezīmēt kādu attēla apgabalu. Programma veic iezīmētās attēla daļas krāsu
+    statistisko analīzi: parāda pikseļu gaišuma (luminosity) histogrammu un vidējo krāsu.
+
+    Galvenās funkcijas:
+
+    attēlu ielasīšana (ir)
+    attēla apgabala iezīmēšana (ir)
+    iezīmētā attēla apgabala krāsu statistiskā analīze (pikseļu gaišuma histogramma un vidējā krāsa)
+
+
+    https://www.geeksforgeeks.org/python/opencv-python-program-analyze-image-using-histogram/
+    https://www.geeksforgeeks.org/python/image-processing-with-scipy-and-numpy-in-python/
+    https://stackoverflow.com/questions/55636313/selecting-an-area-of-an-image-with-a-mouse-and-recording-the-dimensions-of-the-s
+    https://www.geeksforgeeks.org/python/browse-upload-display-image-in-tkinter/
+    https://stackoverflow.com/questions/22159160/python-calculate-histogram-of-image
+
+
+    https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_tk_sgskip.html
+
+    Dokumentācijas:
+    https://docs.python.org/3/library/tkinter.html
+    """
+
+
+    import tkinter as tk
+    from tkinter import filedialog
+    from PIL import Image, ImageTk
+    import cv2
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    topx, topy, botx, boty = 0, 0, 0, 0 # Koordināšu vieta atlases tasnstūrim
+    rect_id = None # taisnstūra identitātes mainīgais
+    rect_img = None
+
+    def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
+        img = np.asarray(rect_img)
+
+        colors = ('b', 'g', 'r')
+
+        for i, col in enumerate(colors):
+            hist = cv2.calcHist([img], [i], None, [256], [0, 256])
+            plt.plot(hist, color=col)
+            plt.xlim([0, 256])
+
+            plt.title("RGB Color Histogram")
+            plt.xlabel("Pixel Intensity")
+            plt.ylabel("Frequency")
+            plt.show()
+
+    def mouse_pos(event): # Kursora pozīciju  noteikšana
+        global topy, topx
+        topx, topy = event.x, event.y
+
+    def update_rec(event): # Koordinātu iegūšana un jauna taisnstūra zīmēšana
+        global rect_id
+        global topy, topx, botx, boty
+
+        botx, boty = event.x, event.y # Koordinātu zīmēšana
+        canvas.coords(rect_id, topx, topy, botx, boty) # Koordinātu atjaunošana
+
+    def findFiles(): # Funkcija attēla ielādei
+        global canvas, rect_id, rect_img, topx, topy, botx, boty
+        fileTypes = [("Image files", "*.png;*.jpg;*.jpeg")] # Atļautie failu paplašinājumi
+        path = tk.filedialog.askopenfilename(filetypes=fileTypes)
+        # if file is selected
+        if len(path): # Pārbaude, vai ir atlasīts fails
+            img = Image.open(path) # Attēla faila atvēršana
+            img = img.resize((300, 300)) # Izmēra iestatīšana
+            pic = ImageTk.PhotoImage(img) # Veids, kā tkinter iegūst attēlu
+
+            # re-sizing the app window in order to fit picture
+            # and buttom
+            root.geometry("560x300") # Izmēri attēlam
+
+            # Molberts attēlam
+            
+            canvas.pack(expand=True) # Lai mainītos izmēri iezīmēšanas taisnstūrim
+            canvas.img = pic # Izmantotā bilde
+            canvas.create_image(0, 0, image=pic, anchor=tk.NW) # Bildes izveidošanai
+        
+            rect_id = canvas.create_rectangle(topx, topy, topx, topy, dash=(2,2), fill='', outline='white')
+        
+            canvas.bind('<Button-1>', mouse_pos) # F-ja peles pozīcijas noteikšanai
+            canvas.bind('<B1-Motion>', update_rec) # Iezīmētā taisnstūra pārrakstīšana
+
+            rect_img = img.crop((topx, topy, topx, topy))        
+
+        # if no file is selected, then we are displaying below message
+        else:
+            print("No file is chosen !! Please choose a file.")
+
+    root = tk.Tk() # Iesāk programmu
+    root.title("Lētais fotoshops") # Programmas nosaukums
+    root.geometry("640x480") # Programmas izmēri
+    root.minsize(640, 480) # Mazākie programmas izmēri
+
+    #Molberts attēlam
+    canvas = tk.Canvas(root, width = 300, height = 300, borderwidth=0, highlightthickness=0)
+
+    historgammButton = tk.Button(root,text="Pikseļu histogramma", command = pixel_histogramm)
+    historgammButton.pack(padx = 10, pady=10)
+
+    # defining our upload buttom
+    uploadButton = tk.Button(root, text="Izvēlēties attēlu", command=findFiles) # Poga ar nosaukumu
+    uploadButton.pack(side=tk.BOTTOM, padx = 20, pady=20)# Papildus izsaukšanai nepieciešamās koordinātes
+
+    root.mainloop() #Cikls
