@@ -67,6 +67,7 @@ topx, topy, botx, boty = 0, 0, 0, 0 # Koordināšu vieta atlases tasnstūrim
 rect_id = None # taisnstūra identitātes mainīgais
 rect_img = None
 img = None
+t = None
 
 def most_common_used_color(img):
     img = img.convert("RGB")
@@ -96,7 +97,8 @@ def most_common_used_color(img):
 def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
     #print(rect_img.size) # Pārbaude
     if rect_img is None:
-        print("Vispirms iezīmē attēla apgabalu!")
+        #print("Vispirms iezīmē attēla apgabalu!")
+        tk.messagebox.showerror(message = "Vispirms iezīmē attēla apgabalu!")
         return
 
     new_window = tk.Toplevel(root)
@@ -106,13 +108,18 @@ def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
 
     img = np.asarray(rect_img.convert("RGBA"))
 
-    print("Masīva izmēri:", img.shape)
-    print("Datu tips:", img.dtype)
-    print("Pirmais pikselis:", img[0, 0])
+    #print("Masīva izmēri:", img.shape)
+    #print("Datu tips:", img.dtype)
+    #print("Pirmais pikselis:", img[0, 0])
 
-    print("Masīva izmēri:", img.shape)
-    print("Datu tips:", img.dtype)
-    print("Pirmais pikselis:", img[0, 0])
+    #print("Masīva izmēri:", img.shape)
+    #print("Datu tips:", img.dtype)
+    #print("Pirmais pikselis:", img[0, 0])
+
+    # Izrāda datus par iezīmēto apgabalu
+    data_label = tk.Label(new_window, text = f"Masīva izmēri: {img.shape}\n Datu tips: {img.dtype}\n Pirmais pikselis {img[0, 0]}")
+    data_label.pack(side=tk.RIGHT)
+
 
     colors = ('r', 'g', 'b', 'gray')
     names = ('Red', 'Green', 'Blue', 'Alpha')
@@ -141,24 +148,22 @@ def pixel_histogramm(): # F-ja histogrammas izveidei katrai krāsai
     command=lambda: fig.savefig("RGBA.pdf")
     )
     save_button.pack(side=tk.BOTTOM)
-    label.pack(side=tk.TOP)
+    label.pack(side=tk.BOTTOM)
     graph_canvas.get_tk_widget().pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-
-    
 
 def mouse_pos(event): # Kursora pozīciju  noteikšana
     global topy, topx
     topx, topy = event.x, event.y
 
 def update_rec(event): # Koordinātu iegūšana un jauna taisnstūra zīmēšana
-    global rect_id
+    global rect_id, coord_label
     global topy, topx, botx, boty
 
     botx, boty = event.x, event.y # Koordinātu zīmēšana
     canvas.coords(rect_id, topx, topy, botx, boty) # Koordinātu atjaunošana
 
 def finish_rec(event):
-    global rect_img, botx, boty
+    global rect_img, botx, boty, coord_label
 
     botx, boty = event.x, event.y
 
@@ -176,57 +181,90 @@ def finish_rec(event):
     # Pārbauda, vai iezīmētais apgabals nav tukšs
     if right > left and lower > upper:
         rect_img = img.crop((left, upper, right, lower))
-        print("Izgrieztā attēla izmērs:", rect_img.size)
+
+        #Izgriestā attēla koordināšu parādīšanai
+        try:
+            coord_label.destroy()
+        except (NameError, AttributeError):
+            coord_label = tk.Label(root, text = f"Izgrieztā attēla izmērs: {rect_img.size}")
+            coord_label.pack(side=tk.BOTTOM)
+            coord_label.destroy()
+        finally:
+            coord_label = tk.Label(root, text = f"Izgrieztā attēla izmērs: {rect_img.size}")
+            coord_label.pack(side=tk.BOTTOM)
+        
+        #print("Izgrieztā attēla izmērs:", rect_img.size)
     else:
         rect_img = None
         canvas.coords(rect_id, 0, 0, 0, 0)
-        print("Nav iezīmēts derīgs apgabals!")
+        tk.messagebox.showerror(message = "Nav iezīmēts derīgs apgabals!")
+        #print("Nav iezīmēts derīgs apgabals!")
+
 
 def findFiles(): # Funkcija attēla ielādei
-    global canvas, rect_id, rect_img, topx, topy, botx, boty, img
+    global canvas, rect_id, rect_img, topx, topy, botx, boty, img, coord_label, width, height
+    try:
+        coord_label.destroy()
+    except:
+        pass
     fileTypes = [("Image files", "*.png;*.jpg;*.jpeg")] # Atļautie failu paplašinājumi
     path = tk.filedialog.askopenfilename(filetypes=fileTypes)
     # if file is selected
     if len(path): # Pārbaude, vai ir atlasīts fails
         img = Image.open(path) # Attēla faila atvēršana
-        img = img.resize((300, 300)) # Izmēra iestatīšana
+        img = img.resize((img.size[0]//6, img.size[1]//6)) # Izmēra iestatīšana
         pic = ImageTk.PhotoImage(img) # Veids, kā tkinter iegūst attēlu
-
+        
         # re-sizing the app window in order to fit picture
         # and buttom
-        root.geometry("560x300") # Izmēri attēlam
+        width = img.size[0]
+        height = img.size[1]
+        wh = str(int(width))+"x"+str(int(height))
+        root.geometry(wh) # Izmēri attēlam
 
+        
         # Molberts attēlam
         
-        canvas.pack(expand=True) # Lai mainītos izmēri iezīmēšanas taisnstūrim
-        canvas.img = pic # Izmantotā bilde
-        canvas.create_image(0, 0, image=pic, anchor=tk.NW) # Bildes izveidošanai
-    
-        rect_id = canvas.create_rectangle(topx, topy, topx, topy, dash=(2,2), fill='', outline='white')
-    
-        canvas.bind('<Button-1>', mouse_pos) # F-ja peles pozīcijas noteikšanai
-        canvas.bind('<B1-Motion>', update_rec) # Iezīmētā taisnstūra pārrakstīšana
-        canvas.bind('<ButtonRelease-1>', finish_rec) # Peles pogas atlaišanai
+        try: #Pārbauda, vai nav pirms uzzīmēts
+            canvas.destroy()
+        except:
+            canvas = tk.Canvas(root, width = width, height = height, borderwidth=0, highlightthickness=0)
+            canvas.pack(expand=True) # Lai mainītos izmēri iezīmēšanas taisnstūrim
+            canvas.img = pic # Izmantotā bilde
+            canvas.create_image(0, 0, image=pic, anchor=tk.NW) # Bildes izveidošanai
+            rect_id = canvas.create_rectangle(topx, topy, topx, topy, dash=(2,2), fill='', outline='white')
+            canvas.bind('<Button-1>', mouse_pos) # F-ja peles pozīcijas noteikšanai
+            canvas.bind('<B1-Motion>', update_rec) # Iezīmētā taisnstūra pārrakstīšana
+            canvas.bind('<ButtonRelease-1>', finish_rec) # Peles pogas atlaišanai
+            canvas.destroy()   
+        finally: # Lai beigās parādītos
+            canvas = tk.Canvas(root, width = width, height = height, borderwidth=0, highlightthickness=0)
+            canvas.pack(expand=True) # Lai mainītos izmēri iezīmēšanas taisnstūrim
+            canvas.img = pic # Izmantotā bilde
+            canvas.create_image(0, 0, image=pic, anchor=tk.NW) # Bildes izveidošanai
+            rect_id = canvas.create_rectangle(topx, topy, topx, topy, dash=(2,2), fill='', outline='white')
+            canvas.bind('<Button-1>', mouse_pos) # F-ja peles pozīcijas noteikšanai
+            canvas.bind('<B1-Motion>', update_rec) # Iezīmētā taisnstūra pārrakstīšana
+            canvas.bind('<ButtonRelease-1>', finish_rec) # Peles pogas atlaišanai
 
         rect_img = None       
 
     # if no file is selected, then we are displaying below message
     else:
-        print("No file is chosen !! Please choose a file.")
+        #print("No file is chosen !! Please choose a file.")
+        tk.messagebox.showerror(message = "No file is chosen !! Please choose a file.")
 
 root = tk.Tk() # Iesāk programmu
 root.title("Lētais fotoshops") # Programmas nosaukums
-root.geometry("640x480") # Programmas izmēri
-root.minsize(640, 480) # Mazākie programmas izmēri
+root.geometry("660x660") # Programmas izmēri
 
-#Molberts attēlam
-canvas = tk.Canvas(root, width = 300, height = 300, borderwidth=0, highlightthickness=0)
+historgammButton = tk.Button(root, text="Pikseļu histogramma", command = pixel_histogramm)
+historgammButton.pack(padx = 10, pady=10)
 
-historgammButton = tk.Button(root,text="Pikseļu histogramma", command = pixel_histogramm)
-historgammButton.pack(padx = 10, pady=10) 
 
 # defining our upload buttom
 uploadButton = tk.Button(root, text="Izvēlēties attēlu", command=findFiles) # Poga ar nosaukumu
 uploadButton.pack(side=tk.BOTTOM, padx = 20, pady=20)# Papildus izsaukšanai nepieciešamās koordinātes
+
 
 root.mainloop() #Cikls
